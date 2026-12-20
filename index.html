@@ -657,8 +657,8 @@
         const STORAGE_WEBHOOK_KEY = 'eperanti_webhook_url_' + SPREADSHEET_ID;
 
         function getActiveWebhookUrl() {
-            const saved = localStorage.getItem(STORAGE_WEBHOOK_KEY);
-            return (saved && saved.trim()) ? saved.trim() : DEFAULT_WEBHOOK_URL;
+            localStorage.removeItem(STORAGE_WEBHOOK_KEY);
+            return DEFAULT_WEBHOOK_URL;
         }
 
         // Data sandaran jika sambungan luar talian
@@ -672,19 +672,19 @@
 
         // Struktur loker mengikut tab Tingkatan & Jantina (cth: LELAKI LOKER TING 2, PEREMPUAN LOKER TING 2, dll.)
         let lokerByTingkatan = {
-            "1": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+            "1": [],
             "1_LELAKI": [],
             "1_PEREMPUAN": [],
-            "2": ["B1S1", "B1S2", "B1S3", "B1S4", "B1S5", "B1S6"],
+            "2": [],
             "2_LELAKI": [],
             "2_PEREMPUAN": [],
-            "3": ["B3S1", "B3S2", "B3S3", "B3S4", "B3S5", "B3S6"],
+            "3": [],
             "3_LELAKI": [],
             "3_PEREMPUAN": [],
-            "4": ["1A", "1B", "2A", "2B", "3A", "3B", "4A", "4B"],
+            "4": [],
             "4_LELAKI": [],
             "4_PEREMPUAN": [],
-            "5": ["49A", "49B", "50A", "50B", "51A", "51B"],
+            "5": [],
             "5_LELAKI": [],
             "5_PEREMPUAN": []
         };
@@ -814,103 +814,151 @@
         }
 
         function syncFromGoogleSheet(showNotification) {
+            localStorage.removeItem(STORAGE_RENTED_KEY);
             const webhookUrl = getActiveWebhookUrl();
             if (webhookUrl) {
-                fetchFromAppsScriptJsonp(webhookUrl, showNotification);
+                connectToAppsScriptWithFallback(webhookUrl, showNotification);
             } else {
                 fetchDirectlyFromSheetTabs(showNotification);
             }
         }
 
-        function fetchFromAppsScriptJsonp(url, showNotification) {
+        function applyAppsScriptPayload(data, showNotification) {
+            if (Array.isArray(data.murid) && data.murid.length > 0) {
+                muridList = data.murid.map(m => ({
+                    nama: String(m.nama || '').trim().toUpperCase(),
+                    tingkatan: String(m.tingkatan || '').trim().toUpperCase(),
+                    jantina: String(m.jantina || '').trim().toUpperCase()
+                }));
+                renderStudentDropdown(muridList);
+                updateMuridBadge();
+            }
+
+            if (data.lokerByTingkatan) {
+                lokerByTingkatan = Object.assign({}, lokerByTingkatan, data.lokerByTingkatan);
+            }
+
+            // Pastikan tab mengikut jantina (LELAKI/PEREMPUAN LOKER TING 2 & 3) turut disemak
+            fetchGenderSpecificLockerTabs();
+
+            const freshRented = new Set();
+            if (Array.isArray(data.permohonanDisewa)) {
+                data.permohonanDisewa.forEach(item => {
+                    const no = String(item.noLoker || '').trim().toUpperCase();
+                    const tKey = extractTingkatanKey(item.tingkatan);
+                    const jKey = extractJantinaKey(item.jantina);
+                    const isSharedForm = (tKey === '4' || tKey === '5');
+                    if (no && no !== 'NO LOKER') {
+                        if (isSharedForm) {
+                            freshRented.add(`${tKey}|ALL|${no}`);
+                        } else if (tKey && jKey) {
+                            freshRented.add(`${tKey}|${jKey}|${no}`);
+                        } else {
+                            freshRented.add(no);
+                        }
+                    }
+                });
+            } else if (Array.isArray(data.lokerDisewa)) {
+                data.lokerDisewa.forEach(no => {
+                    const cleanNo = String(no || '').trim().toUpperCase();
+                    if (cleanNo && cleanNo !== 'NO LOKER') {
+                        freshRented.add(cleanNo);
+                    }
+                });
+            }
+            rentedLockers = freshRented;
+            saveLocalRentedLockers();
+
+            if (formState.tingkatan) {
+                renderAvailableLockersPreview();
+            }
+            const page2 = document.getElementById('page-2');
+            if (page2 && !page2.classList.contains('hidden')) {
+                renderLockerSelectionButtons();
+            }
+
+            const statusDot = document.getElementById('sheet-status-dot');
+            const statusText = document.getElementById('sheet-status-text');
+            const syncIcon = document.getElementById('sync-icon');
+            if (syncIcon) syncIcon.classList.remove('fa-spin');
+            if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+            if (statusText) statusText.innerText = `Bersambung ke Google Sheet (${muridList.length} murid • ${rentedLockers.size} loker disewa)`;
+            if (showNotification) {
+                showToast(`Data disegerakkan (${muridList.length} murid, ${rentedLockers.size} loker ditempah)!`, 'success');
+            }
+        }
+
+        async function connectToAppsScriptWithFallback(url, showNotification) {
             const statusDot = document.getElementById('sheet-status-dot');
             const statusText = document.getElementById('sheet-status-text');
             const syncIcon = document.getElementById('sync-icon');
 
             if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping';
-            if (statusText) statusText.innerText = 'Memuat data melalui Google Apps Script...';
+            if (statusText) statusText.innerText = 'Menyambung ke Google Sheet & Apps Script...';
             if (syncIcon) syncIcon.classList.add('fa-spin');
 
-            const callbackName = 'jsonp_callback_' + Math.round(100000 * Math.random());
+            try {
+                const sep = url.indexOf('?') !== -1 ? '&' : '?';
+                const controller = new AbortController();
+                const fetchTimer = setTimeout(() => controller.abort(), 14000);
+
+                const response = await fetch(`${url}${sep}t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow',
+                    signal: controller.signal
+                });
+                clearTimeout(fetchTimer);
+
+                if (response.url && response.url.indexOf('accounts.google.com') !== -1) {
+                    // Apps Script belum diset kepada "Anyone", beralih terus ke bacaan Google Sheet langsung
+                    fetchDirectlyFromSheetTabs(showNotification, true);
+                    return;
+                }
+
+                const text = await response.text();
+                const data = JSON.parse(text);
+                if (data && !data.error && (Array.isArray(data.murid) || data.lokerByTingkatan)) {
+                    applyAppsScriptPayload(data, showNotification);
+                    return;
+                }
+            } catch (err) {
+                // Cuba kaedah JSONP jika fetch disekat atau tamat masa
+            }
+
+            fetchFromAppsScriptJsonp(url, showNotification);
+        }
+
+        function fetchFromAppsScriptJsonp(url, showNotification) {
+            const callbackName = 'jsonp_callback_' + Date.now() + '_' + Math.round(100000 * Math.random());
             const script = document.createElement('script');
 
             const timeout = setTimeout(() => {
                 cleanup();
-                fetchDirectlyFromSheetTabs(showNotification);
-            }, 9000);
+                fetchDirectlyFromSheetTabs(showNotification, false);
+            }, 18000);
 
             function cleanup() {
                 clearTimeout(timeout);
-                delete window[callbackName];
+                try {
+                    delete window[callbackName];
+                } catch (e) {
+                    window[callbackName] = undefined;
+                }
                 if (script.parentNode) script.parentNode.removeChild(script);
             }
 
             window[callbackName] = function(data) {
                 cleanup();
-                if (syncIcon) syncIcon.classList.remove('fa-spin');
-
-                if (data) {
-                    if (Array.isArray(data.murid) && data.murid.length > 0) {
-                        muridList = data.murid.map(m => ({
-                            nama: String(m.nama || '').trim().toUpperCase(),
-                            tingkatan: String(m.tingkatan || '').trim().toUpperCase(),
-                            jantina: String(m.jantina || '').trim().toUpperCase()
-                        }));
-                        renderStudentDropdown(muridList);
-                        updateMuridBadge();
-                    }
-
-                    if (data.lokerByTingkatan) {
-                        lokerByTingkatan = Object.assign({}, lokerByTingkatan, data.lokerByTingkatan);
-                    }
-
-                    // Pastikan tab mengikut jantina (LELAKI/PEREMPUAN LOKER TING 2 & 3) sentiasa dimuatkan
-                    fetchGenderSpecificLockerTabs();
-
-                    const freshRented = new Set();
-                    if (Array.isArray(data.permohonanDisewa)) {
-                        data.permohonanDisewa.forEach(item => {
-                            const no = String(item.noLoker || '').trim().toUpperCase();
-                            const tKey = extractTingkatanKey(item.tingkatan);
-                            const jKey = extractJantinaKey(item.jantina);
-                            if (no && no !== 'NO LOKER') {
-                                if (tKey && jKey) {
-                                    freshRented.add(`${tKey}|${jKey}|${no}`);
-                                } else {
-                                    freshRented.add(no);
-                                }
-                            }
-                        });
-                    } else if (Array.isArray(data.lokerDisewa)) {
-                        data.lokerDisewa.forEach(no => {
-                            const cleanNo = String(no || '').trim().toUpperCase();
-                            if (cleanNo && cleanNo !== 'NO LOKER') {
-                                freshRented.add(cleanNo);
-                            }
-                        });
-                    }
-                    rentedLockers = freshRented;
-                    saveLocalRentedLockers();
-
-                    if (formState.tingkatan) {
-                        renderAvailableLockersPreview();
-                    }
-                    const page2 = document.getElementById('page-2');
-                    if (page2 && !page2.classList.contains('hidden')) {
-                        renderLockerSelectionButtons();
-                    }
-
-                    if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-                    if (statusText) statusText.innerText = `Apps Script Live (${muridList.length} murid • ${rentedLockers.size} loker disewa)`;
-                    if (showNotification) {
-                        showToast(`Data disegerakkan (${muridList.length} murid, ${rentedLockers.size} loker ditempah)!`, 'success');
-                    }
+                if (data && !data.error) {
+                    applyAppsScriptPayload(data, showNotification);
+                } else {
+                    fetchDirectlyFromSheetTabs(showNotification, false);
                 }
             };
 
             script.onerror = function() {
                 cleanup();
-                fetchDirectlyFromSheetTabs(showNotification);
+                fetchDirectlyFromSheetTabs(showNotification, false);
             };
 
             const sep = url.indexOf('?') !== -1 ? '&' : '?';
@@ -918,12 +966,12 @@
             document.body.appendChild(script);
         }
 
-        function fetchDirectlyFromSheetTabs(showNotification) {
+        function fetchDirectlyFromSheetTabs(showNotification, isAuthRedirect) {
             const statusDot = document.getElementById('sheet-status-dot');
             const statusText = document.getElementById('sheet-status-text');
             const syncIcon = document.getElementById('sync-icon');
 
-            loadGoogleSheetTab('MUIRD', (table) => {
+            function onMuridLoaded(table) {
                 const parsed = parseMuridTable(table);
                 if (parsed.length > 0) {
                     muridList = parsed;
@@ -932,23 +980,26 @@
                 }
                 if (syncIcon) syncIcon.classList.remove('fa-spin');
                 if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-                if (statusText) statusText.innerText = `Terhubung ke Google Sheet (${muridList.length} murid)`;
+                if (statusText) {
+                    statusText.innerText = isAuthRedirect
+                        ? `Terhubung ke Google Sheet (${muridList.length} murid • Sila set Apps Script: Anyone)`
+                        : `Terhubung ke Google Sheet (${muridList.length} murid)`;
+                }
                 if (showNotification) showToast('Senarai murid dimuat turun dari Google Sheet!', 'success');
-            }, () => {
-                loadGoogleSheetTab('MURID', (table) => {
-                    const parsed = parseMuridTable(table);
-                    if (parsed.length > 0) {
-                        muridList = parsed;
-                        renderStudentDropdown(muridList);
-                        updateMuridBadge();
-                    }
-                    if (syncIcon) syncIcon.classList.remove('fa-spin');
-                    if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-                    if (statusText) statusText.innerText = `Terhubung ke Google Sheet (${muridList.length} murid)`;
-                }, () => {
+            }
+
+            loadGoogleSheetTab('MURID', onMuridLoaded, () => {
+                loadGoogleSheetTab('MUIRD', onMuridLoaded, () => {
                     if (syncIcon) syncIcon.classList.remove('fa-spin');
                     if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
-                    if (statusText) statusText.innerText = 'Mod Sandaran Tempatan (Semak akses perkongsian Sheet)';
+                    if (statusText) {
+                        statusText.innerText = isAuthRedirect
+                            ? 'Akses Apps Script disekat: Sila pilih "Anyone" pada Deploy Web App & kongsikan Sheet (Viewer).'
+                            : 'Gagal menyambung: Pastikan Google Sheet dikongsi "Anyone with the link (Viewer)" & Web App "Anyone".';
+                    }
+                    if (showNotification) {
+                        showToast('Gagal membaca Google Sheet. Sila semak tetapan perkongsian Sheet & Deploy Apps Script.', 'error');
+                    }
                 });
             });
 
@@ -963,11 +1014,11 @@
                 '3_LELAKI': 'LELAKI LOKER TING 3',
                 '3_PEREMPUAN': 'PEREMPUAN LOKER TING 3',
                 '4': 'LOKER TING 4',
-                '4_LELAKI': 'LELAKI LOKER TING 4',
-                '4_PEREMPUAN': 'PEREMPUAN LOKER TING 4',
+                '4_LELAKI': 'LOKER TING 4',
+                '4_PEREMPUAN': 'LOKER TING 4',
                 '5': 'LOKER TING 5',
-                '5_LELAKI': 'LELAKI LOKER TING 5',
-                '5_PEREMPUAN': 'PEREMPUAN LOKER TING 5'
+                '5_LELAKI': 'LOKER TING 5',
+                '5_PEREMPUAN': 'LOKER TING 5'
             };
 
             Object.keys(tabMap).forEach(key => {
@@ -990,7 +1041,9 @@
                         if (val && val !== 'NO LOKER' && val !== 'LOKER') {
                             const tVal = (row.c[1] && row.c[1].v !== null) ? extractTingkatanKey(row.c[1].v) : '';
                             const jVal = (row.c[2] && row.c[2].v !== null) ? extractJantinaKey(row.c[2].v) : '';
-                            if (tVal && jVal) {
+                            if (tVal === '4' || tVal === '5') {
+                                sheetRented.add(`${tVal}|ALL|${val}`);
+                            } else if (tVal && jVal) {
                                 sheetRented.add(`${tVal}|${jVal}|${val}`);
                             } else {
                                 sheetRented.add(val);
@@ -1016,16 +1069,60 @@
                     const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
                     if (match && match[1]) {
                         const json = JSON.parse(match[1]);
-                        if (json && json.table && onSuccess) {
+                        if (json && json.status !== 'error' && json.table && onSuccess) {
                             onSuccess(json.table);
                             return;
                         }
                     }
-                    if (onError) onError();
+                    loadGoogleSheetTabViaScript(sheetName, onSuccess, onError);
                 })
                 .catch(() => {
-                    if (onError) onError();
+                    loadGoogleSheetTabViaScript(sheetName, onSuccess, onError);
                 });
+        }
+
+        function loadGoogleSheetTabViaScript(sheetName, onSuccess, onError) {
+            const cbName = 'gviz_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+            const script = document.createElement('script');
+            let done = false;
+
+            const timer = setTimeout(() => {
+                if (done) return;
+                done = true;
+                cleanup();
+                if (onError) onError();
+            }, 10000);
+
+            function cleanup() {
+                clearTimeout(timer);
+                try {
+                    delete window[cbName];
+                } catch (e) {
+                    window[cbName] = undefined;
+                }
+                if (script.parentNode) script.parentNode.removeChild(script);
+            }
+
+            window[cbName] = function(json) {
+                if (done) return;
+                done = true;
+                cleanup();
+                if (json && json.status !== 'error' && json.table && onSuccess) {
+                    onSuccess(json.table);
+                } else if (onError) {
+                    onError();
+                }
+            };
+
+            script.onerror = function() {
+                if (done) return;
+                done = true;
+                cleanup();
+                if (onError) onError();
+            };
+
+            script.src = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=responseHandler:${cbName}&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
+            document.body.appendChild(script);
         }
 
         function parseMuridTable(table) {
@@ -1045,20 +1142,16 @@
 
         function fetchGenderSpecificLockerTabs() {
             const genderTabMap = {
-                '1_LELAKI': 'LELAKI LOKER TING 1',
-                '1_PEREMPUAN': 'PEREMPUAN LOKER TING 1',
+                '1': 'LOKER',
                 '2_LELAKI': 'LELAKI LOKER TING 2',
                 '2_PEREMPUAN': 'PEREMPUAN LOKER TING 2',
                 '3_LELAKI': 'LELAKI LOKER TING 3',
                 '3_PEREMPUAN': 'PEREMPUAN LOKER TING 3',
-                '4_LELAKI': 'LELAKI LOKER TING 4',
-                '4_PEREMPUAN': 'PEREMPUAN LOKER TING 4',
-                '5_LELAKI': 'LELAKI LOKER TING 5',
-                '5_PEREMPUAN': 'PEREMPUAN LOKER TING 5'
+                '4': 'LOKER TING 4',
+                '5': 'LOKER TING 5'
             };
 
             Object.keys(genderTabMap).forEach(key => {
-                if (Array.isArray(lokerByTingkatan[key]) && lokerByTingkatan[key].length > 0) return;
                 loadGoogleSheetTab(genderTabMap[key], (table) => {
                     const list = parseSingleColumnLockerTab(table);
                     if (list.length > 0) {
@@ -1075,16 +1168,20 @@
 
         function parseSingleColumnLockerTab(table) {
             if (!table || !table.rows) return [];
+            // Elakkan membaca tab MURID sekiranya nama tab tiada dan gviz memulangkan tab pertama
+            const colLabels = (table.cols || []).map(c => String((c && c.label) || '').trim().toUpperCase());
+            if (colLabels.includes('TINGKATAN') || colLabels.includes('JANTINA')) return [];
+            const firstRow = table.rows[0];
+            if (firstRow && Array.isArray(firstRow.c)) {
+                const r0Cells = firstRow.c.map(cell => String((cell && cell.v) || '').trim().toUpperCase());
+                if (r0Cells.includes('TINGKATAN') || r0Cells.includes('JANTINA')) return [];
+            }
             const list = [];
             for (let i = 0; i < table.rows.length; i++) {
                 const row = table.rows[i];
                 if (!row || !row.c || !row.c[0] || row.c[0].v === null) continue;
                 const noLoker = String(row.c[0].v).trim();
                 if (!noLoker || noLoker.toUpperCase() === 'NO LOKER' || noLoker.toUpperCase() === 'LOKER') continue;
-                if (row.c[1] && row.c[1].v !== null) {
-                    const statusVal = String(row.c[1].v).trim().toUpperCase();
-                    if (statusVal && statusVal !== 'STATUS' && statusVal !== 'TERSEDIA') continue;
-                }
                 list.push(noLoker);
             }
             return list;
@@ -1230,10 +1327,17 @@
         function getAvailableLockersForCurrentStudent() {
             const key = extractTingkatanKey(formState.tingkatan);
             const jantinaKey = extractJantinaKey(formState.jantina);
-            const genderSpecificKey = jantinaKey ? `${key}_${jantinaKey}` : '';
+            const isSharedForm = (key === '4' || key === '5');
+            const isGenderSeparatedForm = (key === '2' || key === '3');
+            const genderSpecificKey = (!isSharedForm && jantinaKey) ? `${key}_${jantinaKey}` : '';
 
             let allForTing = [];
-            if (genderSpecificKey && Array.isArray(lokerByTingkatan[genderSpecificKey]) && lokerByTingkatan[genderSpecificKey].length > 0) {
+            if (isSharedForm) {
+                allForTing = lokerByTingkatan[key] || lokerByTingkatan[`${key}_LELAKI`] || lokerByTingkatan[`${key}_PEREMPUAN`] || [];
+            } else if (isGenderSeparatedForm) {
+                if (!jantinaKey) return [];
+                allForTing = Array.isArray(lokerByTingkatan[genderSpecificKey]) ? lokerByTingkatan[genderSpecificKey] : [];
+            } else if (genderSpecificKey && Array.isArray(lokerByTingkatan[genderSpecificKey]) && lokerByTingkatan[genderSpecificKey].length > 0) {
                 allForTing = lokerByTingkatan[genderSpecificKey];
             } else {
                 const hasGenderTabsForTing = (Array.isArray(lokerByTingkatan[`${key}_LELAKI`]) && lokerByTingkatan[`${key}_LELAKI`].length > 0) ||
@@ -1241,11 +1345,17 @@
                 if (hasGenderTabsForTing && !jantinaKey) {
                     return [];
                 }
-                allForTing = lokerByTingkatan[key] || lokerByTingkatan['1'] || [];
+                allForTing = lokerByTingkatan[key] || [];
             }
 
             return allForTing.filter(no => {
                 const cleanNo = String(no).trim().toUpperCase();
+                if (isSharedForm) {
+                    return !rentedLockers.has(cleanNo) &&
+                           !rentedLockers.has(`${key}|ALL|${cleanNo}`) &&
+                           !rentedLockers.has(`${key}|LELAKI|${cleanNo}`) &&
+                           !rentedLockers.has(`${key}|PEREMPUAN|${cleanNo}`);
+                }
                 const compositeKey = (key && jantinaKey) ? `${key}|${jantinaKey}|${cleanNo}` : '';
                 return !rentedLockers.has(cleanNo) && (!compositeKey || !rentedLockers.has(compositeKey));
             });
@@ -1263,6 +1373,7 @@
             if (previewSection) previewSection.classList.remove('hidden');
             if (formSection) formSection.classList.remove('hidden');
 
+            const key = extractTingkatanKey(formState.tingkatan);
             const jantinaKey = extractJantinaKey(formState.jantina);
             const available = getAvailableLockersForCurrentStudent();
             document.getElementById('preview-tingkatan-label').innerText = jantinaKey
@@ -1272,9 +1383,13 @@
 
             const chipsContainer = document.getElementById('preview-locker-chips');
             if (available.length === 0) {
+                const rawGenderList = (key && jantinaKey) ? lokerByTingkatan[`${key}_${jantinaKey}`] : [];
+                const isTabEmpty = (key === '2' || key === '3') && jantinaKey && (!Array.isArray(rawGenderList) || rawGenderList.length === 0);
                 chipsContainer.innerHTML = !jantinaKey
                     ? `<span class="text-xs text-amber-700 font-semibold">Sila isi Jantina (LELAKI / PEREMPUAN) untuk memaparkan senarai nombor loker.</span>`
-                    : `<span class="text-xs text-red-600 font-semibold">Tiada kekosongan loker untuk tingkatan dan jantina ini.</span>`;
+                    : (isTabEmpty
+                        ? `<span class="text-xs text-amber-700 font-semibold">Senarai tab "${jantinaKey} LOKER TING ${key}" belum dimuatkan. Sila klik butang Segerak di atas atau pastikan Deploy Apps Script versi baharu telah dibuat.</span>`
+                        : `<span class="text-xs text-red-600 font-semibold">Tiada kekosongan loker untuk tingkatan dan jantina ini.</span>`);
                 return;
             }
 
@@ -1547,7 +1662,9 @@
                     // Keluarkan nombor loker daripada pilihan kerana sudah berjaya direkodkan
                     const tKey = extractTingkatanKey(formState.tingkatan);
                     const jKey = extractJantinaKey(formState.jantina);
-                    if (tKey && jKey) {
+                    if (tKey === '4' || tKey === '5') {
+                        rentedLockers.add(`${tKey}|ALL|${rawChosenNo.toUpperCase()}`);
+                    } else if (tKey && jKey) {
                         rentedLockers.add(`${tKey}|${jKey}|${rawChosenNo.toUpperCase()}`);
                     } else {
                         rentedLockers.add(rawChosenNo.toUpperCase());
