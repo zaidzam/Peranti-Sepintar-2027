@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pendaftaran Peranti & Sewaan Loker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Animasi kemunculan bahagian borang */
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-reveal {
+            animation: fadeSlideIn 0.35s ease-out forwards;
+        }
+        /* Gaya cetakan untuk slip rujukan */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #screenshot-receipt-card, #screenshot-receipt-card * {
+                visibility: visible;
+            }
+            #screenshot-receipt-card {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: 2px solid #cbd5e1 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col pb-12">
+
+    <!-- Header Utama -->
+    <header class="bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-3">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white p-1 border-2 border-blue-200 flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+                    <img id="header-logo-img" src="" alt="Logo SEPINTAR" class="w-full h-full object-contain rounded-full hidden">
+                    <svg id="header-logo-fallback" viewBox="0 0 200 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SEPINTAR">
+                        <defs>
+                            <path id="sepintarTopArc" d="M 22,106 A 78,78 0 1,1 178,106" />
+                            <path id="sepintarBottomArc" d="M 36,144 A 74,74 0 0,0 164,144" />
+                        </defs>
+                        <text fill="#1D4ED8" font-size="11" font-weight="900" font-family="Arial, sans-serif" letter-spacing="0.5">
+                            <textPath href="#sepintarTopArc" startOffset="50%" text-anchor="middle">
+                                SEKOLAH BERASRAMA PENUH INTEGRASI RAWANG
+                            </textPath>
+                        </text>
+                        <text fill="#475569" font-size="13.5" font-weight="900" font-family="Arial, sans-serif" letter-spacing="1">
+                            <textPath href="#sepintarBottomArc" startOffset="50%" text-anchor="middle">
+                                2002M/1423
+                            </textPath>
+                        </text>
+                        <g transform="translate(100,102) rotate(45)">
+                            <rect x="-46" y="-46" width="46" height="46" fill="#EF4444" stroke="#1E293B" stroke-width="2" />
+                            <path d="M-36,-34 H-10 V-24 H-26 V-18 H-10 V-8 H-36 Z" fill="#FACC15" stroke="#1E293B" stroke-width="1.5" />
+                            <rect x="-46" y="0" width="46" height="46" fill="#FACC15" stroke="#1E293B" stroke-width="2" />
+                            <path d="M-36,12 H-12 V20 H-28 V26 H-12 V36 H-36 Z" fill="#EF4444" stroke="#1E293B" stroke-width="1.6" />
+                            <rect x="0" y="-46" width="46" height="46" fill="#EF4444" stroke="#1E293B" stroke-width="2" />
+                            <path d="M10,-36 H36 V-12 H26 V-26 H18 V-12 H10 Z" fill="#FACC15" stroke="#1E293B" stroke-width="1.6" />
+                            <rect x="0" y="0" width="46" height="46" fill="#FACC15" stroke="#1E293B" stroke-width="2" />
+                            <path d="M 4,4 Q -10,20 -14,46 L 46,46 Z" fill="#EF4444" stroke="#1E293B" stroke-width="1.8" />
+                            <path d="M 4,4 Q 20,-10 46,-14 L 46,46 Z" fill="#FACC15" stroke="#1E293B" stroke-width="1.8" />
+                            <line x1="4" y1="4" x2="46" y2="46" stroke="#1E293B" stroke-width="1.8" />
+                            <path d="M -4,22 C 14,26 26,14 22,-4" fill="none" stroke="#1E293B" stroke-width="1.5" />
+                            <path d="M -10,36 C 16,40 40,16 36,-10" fill="none" stroke="#1E293B" stroke-width="1.5" />
+                        </g>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight">Sistem Pendaftaran Peranti</h1>
+                    <p class="text-[11px] text-blue-200">Sewaan Loker & Rekod Peranti Murid</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button type="button" onclick="syncFromGoogleSheet(true)" title="Muat semula data daripada Google Sheet"
+                    class="bg-white/15 hover:bg-white/25 text-white text-xs px-2.5 py-1.5 rounded-xl border border-white/20 transition flex items-center gap-1.5">
+                    <i id="sync-icon" class="fa-solid fa-rotate text-emerald-300"></i>
+                    <span class="hidden sm:inline">Segerak Sheet</span>
+                </button>
+                <a href="https://docs.google.com/spreadsheets/d/1kOYPPXIQ4XtATyckMObVYbERhoLhQ86L_lsihhFAruE/edit?usp=sharing" target="_blank" rel="noopener noreferrer"
+                    title="Buka Google Sheet Rujukan"
+                    class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-xs px-2.5 py-1.5 rounded-xl border border-emerald-300/30 transition flex items-center gap-1">
+                    <i class="fa-solid fa-table"></i>
+                    <span class="hidden sm:inline">Sheet</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifikasi Toast Tersuai -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Kontena Utama (Reka Bentuk Mobile-First) -->
+    <main class="max-w-xl w-full mx-auto px-4 pt-4 flex-1">
+
+        <!-- Bar Status Sambungan Google Sheet (Terus Disambungkan ke Apps Script) -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 mb-4 shadow-xs text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span id="sheet-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                    <div>
+                        <span class="font-bold text-slate-700 block leading-tight">Google Sheet: Tab "MURID", Loker & Permohonan</span>
+                        <span id="sheet-status-text" class="text-[11px] text-slate-500">Menyambung secara automatik ke Google Apps Script...</span>
+                    </div>
+                </div>
+                <!-- Butang Pautan & Uji disembunyikan daripada paparan pengguna -->
+                <div class="hidden items-center gap-1.5">
+                    <button type="button" onclick="toggleWebhookModal()" class="hidden text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-xl border border-blue-200 transition">
+                        <i class="fa-solid fa-link mr-1"></i>Pautan & Uji
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Penunjuk Kemajuan 3 Peringkat -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200 mb-4">
+            <div class="flex items-center justify-between text-xs font-medium">
+                <div id="nav-step-1" class="flex-1 flex flex-col items-center text-blue-700 font-bold">
+                    <div class="w-7 h-7 rounded-full border-2 border-blue-600 bg-blue-50 flex items-center justify-center mb-1 text-xs">1</div>
+                    <span>Maklumat & Borang</span>
+                </div>
+                <div class="h-0.5 w-8 bg-slate-200 -mt-4" id="nav-line-1"></div>
+                <div id="nav-step-2" class="flex-1 flex flex-col items-center text-slate-400">
+                    <div class="w-7 h-7 rounded-full border-2 border-slate-300 bg-slate-50 flex items-center justify-center mb-1 text-xs">2</div>
+                    <span>Pilih No. Loker</span>
+                </div>
+                <div class="h-0.5 w-8 bg-slate-200 -mt-4" id="nav-line-2"></div>
+                <div id="nav-step-3" class="flex-1 flex flex-col items-center text-slate-400">
+                    <div class="w-7 h-7 rounded-full border-2 border-slate-300 bg-slate-50 flex items-center justify-center mb-1 text-xs">3</div>
+                    <span>Paparan Rujukan</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- HALAMAN 1: NAMA MURID (DROPDOWN/TAIP), AUTO-ISI, LOKER & BORANG ISI -->
+        <!-- =================================================================== -->
+        <div id="page-1" class="space-y-4">
+
+            <!-- BAHAGIAN 1A: NAMA MURID & AUTO-ISI TINGKATAN / JANTINA -->
+            <section class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4">
+                <div class="border-b border-slate-100 pb-2.5 flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-user-graduate text-blue-600"></i>
+                        <span>1. Maklumat Murid (Tab "MURID")</span>
+                    </h2>
+                    <span id="murid-count-badge" class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full border border-blue-200">
+                        0 Murid
+                    </span>
+                </div>
+
+                <!-- Nama Murid: Dropdown / Taip Sendiri -->
+                <div class="relative">
+                    <label for="input-nama-murid" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                        Nama Murid (Pilih Dropdown / Taip Sendiri) <span class="text-red-500">*</span>
+                    </label>
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-400 text-sm pointer-events-none"></i>
+                        <input type="text" id="input-nama-murid" autocomplete="off"
+                            placeholder="Taip nama atau klik anak panah untuk pilih..."
+                            onfocus="openStudentDropdown()"
+                            oninput="handleStudentSearchInput()"
+                            class="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-semibold outline-none transition uppercase bg-white">
+                        <button type="button" onclick="toggleStudentDropdown()" aria-label="Buka Senarai Nama Murid"
+                            class="absolute right-2 p-2 text-slate-500 hover:text-blue-600 rounded-lg transition">
+                            <i id="dropdown-chevron" class="fa-solid fa-chevron-down text-xs transition-transform"></i>
+                        </button>
+                    </div>
+
+                    <!-- Senarai Dropdown Interaktif daripada Tab MURID -->
+                    <div id="student-dropdown-list"
+                        class="hidden absolute z-30 left-0 right-0 mt-1.5 bg-white border border-slate-300 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100">
+                        <!-- Dijana oleh JS -->
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">
+                        Pilih nama anda daripada senarai dropdown atau taip nama penuh sendiri.
+                    </p>
+                </div>
+
+                <!-- Auto-Isi: Tingkatan & Jantina -->
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label for="input-tingkatan" class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                            Tingkatan <span class="text-[10px] font-normal text-blue-600">(Auto-Isi)</span> <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="input-tingkatan" readonly placeholder="Auto-isi..."
+                            oninput="onManualProfileEdit()"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 text-sm font-bold outline-none uppercase transition">
+                    </div>
+                    <div>
+                        <label for="input-jantina" class="block text-xs font-bold text-slate-700 uppercase mb-1">
+                            Jantina <span class="text-[10px] font-normal text-blue-600">(Auto-Isi)</span> <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="input-jantina" readonly placeholder="Auto-isi..."
+                            oninput="onManualProfileEdit()"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 text-sm font-bold outline-none uppercase transition">
+                    </div>
+                </div>
+
+                <!-- Notis jika nama ditaip sendiri dan tiada dalam senarai -->
+                <div id="manual-entry-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
+                    <i class="fa-solid fa-pen-to-square mt-0.5 text-amber-600"></i>
+                    <span>Nama tiada dalam senarai tab "MUIRD". Medan <strong>Tingkatan</strong> dan <strong>Jantina</strong> telah dibuka untuk anda isi secara manual.</span>
+                </div>
+            </section>
+
+            <!-- BAHAGIAN 1B: PAPARAN NO LOKER YANG MASIH BOLEH SEWA -->
+            <section id="available-lockers-preview-section" class="hidden animate-reveal bg-white rounded-2xl p-5 shadow-xs border border-emerald-200 space-y-3">
+                <div class="flex items-center justify-between border-b border-emerald-100 pb-2.5">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-lock-open text-emerald-600"></i>
+                        <span>2. No. Loker Yang Masih Boleh Sewa</span>
+                    </h2>
+                    <span id="preview-available-badge" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-1 rounded-full">
+                        0 Kekosongan
+                    </span>
+                </div>
+
+                <p class="text-xs text-slate-600">
+                    Berikut ialah senarai nombor loker yang masih kosong untuk <strong id="preview-tingkatan-label" class="text-blue-700">Tingkatan anda</strong>. Anda akan memilih nombor loker selepas melengkapkan borang di bawah:
+                </p>
+
+                <!-- Senarai Lencana No Loker Masih Boleh Sewa -->
+                <div id="preview-locker-chips" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2.5 bg-emerald-50/50 rounded-xl border border-emerald-100">
+                    <!-- Cip nombor loker dijana oleh JS -->
+                </div>
+            </section>
+
+            <!-- BAHAGIAN 1C: MAKLUMAT PERANTI, PERATURAN, IBU BAPA & RESIT (DI BAWAH NO LOKER) -->
+            <section id="device-details-form-section" class="hidden animate-reveal bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-5">
+                <div class="border-b border-slate-100 pb-2.5">
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-file-pen text-blue-600"></i>
+                        <span>3. Maklumat Peranti & Kebenaran Sewaan</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Sila isi semua maklumat di bawah dengan lengkap untuk mengaktifkan butang <strong>Seterusnya</strong>.</p>
+                </div>
+
+                <!-- 1. Jenis Peranti -->
+                <div>
+                    <label for="input-jenis-peranti" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                        Jenis Peranti <span class="text-red-500">*</span>
+                    </label>
+                    <select id="input-jenis-peranti" onchange="validatePage1Form()"
+                        class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm font-semibold outline-none bg-white">
+                        <option value="">-- Sila Pilih Jenis Peranti --</option>
+                        <option value="Komputer Riba (Laptop)">Komputer Riba (Laptop)</option>
+                        <option value="iPad (TANPA SLOT SIMKAD)">iPad (TANPA SLOT SIMKAD)</option>
+                        <option value="Tablet (TANPA SLOT SIMKAD)">Tablet (TANPA SLOT SIMKAD)</option>
+                    </select>
+                </div>
+
+                <!-- 2. Letak 3 Gambar Peranti -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                        Muat Naik 3 Gambar Peranti <span class="text-red-500">*</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <!-- Gambar 1 -->
+                        <div onclick="document.getElementById('file-device-1').click()"
+                            class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/40 rounded-xl p-2 text-center cursor-pointer transition min-h-[105px] flex flex-col items-center justify-center">
+                            <input type="file" id="file-device-1" accept="image/*" class="hidden" onchange="handleImageFile(this, 'prev-device-1', 'img1')">
+                            <div id="prev-device-1" class="flex flex-col items-center">
+                                <i class="fa-solid fa-camera text-slate-400 text-xl mb-1"></i>
+                                <span class="text-[11px] font-bold text-slate-600">Gambar 1</span>
+                                <span class="text-[9px] text-slate-400 leading-tight mt-0.5">Pandangan Hadapan</span>
+                            </div>
+                        </div>
+
+                        <!-- Gambar 2 -->
+                        <div onclick="document.getElementById('file-device-2').click()"
+                            class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/40 rounded-xl p-2 text-center cursor-pointer transition min-h-[105px] flex flex-col items-center justify-center">
+                            <input type="file" id="file-device-2" accept="image/*" class="hidden" onchange="handleImageFile(this, 'prev-device-2', 'img2')">
+                            <div id="prev-device-2" class="flex flex-col items-center">
+                                <i class="fa-solid fa-camera text-slate-400 text-xl mb-1"></i>
+                                <span class="text-[11px] font-bold text-slate-600">Gambar 2</span>
+                                <span class="text-[9px] text-slate-400 leading-tight mt-0.5">Pandangan Belakang</span>
+                            </div>
+                        </div>
+
+                        <!-- Gambar 3 -->
+                        <div onclick="document.getElementById('file-device-3').click()"
+                            class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/40 rounded-xl p-2 text-center cursor-pointer transition min-h-[105px] flex flex-col items-center justify-center">
+                            <input type="file" id="file-device-3" accept="image/*" class="hidden" onchange="handleImageFile(this, 'prev-device-3', 'img3')">
+                            <div id="prev-device-3" class="flex flex-col items-center">
+                                <i class="fa-solid fa-barcode text-slate-400 text-xl mb-1"></i>
+                                <span class="text-[11px] font-bold text-slate-600">Gambar 3</span>
+                                <span class="text-[9px] text-slate-400 leading-tight mt-0.5">No. Siri / Model</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. BACA PERATURAN DAN SYARAT SEWAAN LOKER -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <h3 class="text-xs font-extrabold text-slate-800 uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-open-reader text-blue-600"></i>
+                        <span>PERATURAN DAN SYARAT SEWAAN LOKER</span>
+                    </h3>
+                    <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 text-xs sm:text-sm text-slate-700 space-y-2.5 leading-relaxed h-auto overflow-visible">
+                        <p><strong>1. Pembayaran Sewa:</strong> Bayaran sewa loker sebanyak RM100 untuk setahun.</p>
+                        <p><strong>2. Jenis Peranti:</strong> Hanya peranti komputer riba, tablet (tanpa slot simkad), dan Ipad (tanpa slot simkad) sahaja yang dibenarkan.</p>
+                        <p><strong>3. Tanggungjawab:</strong>  Murid bertanggungjawab sepenuhnya sepanjang tempoh penyewaan. Pihak sekolah dan koperasi tidak bertanggungjawab atas kehilangan atau kerosakan akibat kecuaian sendiri.</p>
+                        <p><strong>4. Unit Disiplin:</strong> Unit disiplin berhak membuka mana-mana loker murid tanpa memerlukan kebenaran murid sekiranya terdapat perkara yang meragukan.</p>
+                        <p><strong>5. Tindakan Tatatertib:</strong> Pihak sekolah berhak merampas peranti dan membatalkan kemudahan sewaan loker sekiranya murid melanggar mana-mana peraturan sekolah.</p>
+                        <p><strong>6. Keselamatan & Kunci Loker:</strong>  Murid dilarang membuat kunci pendua dan memberikan anak kunci loker yang disewa kepada orang lain. Kunci akan dipegang oleh pihak pengurusan koperasi.</p>
+                    </div>
+
+                    <div>
+                        <span class="block text-xs font-bold text-slate-700 mb-2">
+                            SAYA MENGAKU BERTANGGUNGJAWAB DAN BERJANJI AKAN MEMATUHI SEGALA PERATURAN YANG TELAH DITETAPKAN OLEH PIHAK SEKOLAH DAN KOPERASI SBPI RAWANG DAN SEGALA KEHILANGAN DAN KEROSAKAN ADALAH TANGGUNGJAWAB SAYA SENDIRI.
+                            Selepas membaca peraturan & syarat sewaan di atas, adakah anda bersetuju? <span class="text-red-500">*</span>
+                        </span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-slate-300 bg-white cursor-pointer hover:bg-emerald-50 transition has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-800">
+                                <input type="radio" name="peraturan_choice" value="Setuju" onchange="validatePage1Form()" class="w-4 h-4 text-emerald-600">
+                                <span class="text-xs font-bold"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>Setuju</span>
+                            </label>
+                            <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-slate-300 bg-white cursor-pointer hover:bg-red-50 transition has-[:checked]:border-red-600 has-[:checked]:bg-red-50 has-[:checked]:text-red-800">
+                                <input type="radio" name="peraturan_choice" value="Tidak Setuju" onchange="validatePage1Form()" class="w-4 h-4 text-red-600">
+                                <span class="text-xs font-bold"><i class="fa-solid fa-circle-xmark text-red-600 mr-1"></i>Tidak Setuju</span>
+                            </label>
+                        </div>
+                        <p id="peraturan-warning" class="hidden text-[11px] text-red-600 font-semibold mt-1.5">
+                            <i class="fa-solid fa-triangle-exclamation mr-1"></i>Anda mesti memilih "Setuju" untuk mematuhi peraturan sebelum boleh meneruskan pendaftaran.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 4. Nama Ibu Bapa & 5. Persetujuan Ibu Bapa -->
+                <div class="space-y-3">
+                    <div>
+                        <label for="input-nama-ibubapa" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                            Nama Ibu / Bapa / Penjaga <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="input-nama-ibubapa" oninput="validatePage1Form()"
+                            placeholder="Taip nama penuh ibu / bapa / penjaga"
+                            class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm font-semibold outline-none uppercase">
+                    </div>
+
+                    <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3">
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input type="checkbox" id="check-persetujuan-ibubapa" onchange="validatePage1Form()"
+                                class="mt-0.5 w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                            <span class="text-xs text-slate-700 font-medium leading-relaxed">
+                                <strong>Persetujuan Ibu Bapa / Penjaga:</strong> Saya mengesahkan bahawa ibu/bapa/penjaga telah dimaklumkan dan memberi kebenaran untuk membawa peranti serta menyewa loker sekolah. <span class="text-red-500">*</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 6. Masukkan Gambar Resit Pembayaran -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                        Masukkan Gambar Resit Pembayaran <span class="text-red-500">*</span>
+                    </label>
+                    <div onclick="document.getElementById('file-resit').click()"
+                        class="border-2 border-dashed border-blue-300 hover:border-blue-600 bg-blue-50/30 hover:bg-blue-50 rounded-xl p-4 text-center cursor-pointer transition flex items-center justify-center gap-3">
+                        <input type="file" id="file-resit" accept="image/*" class="hidden" onchange="handleResitFile(this)">
+                        <div id="prev-resit-box" class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-receipt"></i>
+                            </div>
+                            <div class="text-left">
+                                <span class="block text-xs font-bold text-slate-700">Klik untuk muat naik Gambar Resit Pembayaran</span>
+                                <span class="text-[11px] text-slate-500">Format gambar (JPG, PNG, WEBP)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Kelengkapan Borang -->
+                <div id="form-completion-status" class="p-3 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600">
+                    <div class="flex items-center justify-between font-bold mb-1">
+                        <span>Status Kelengkapan Maklumat:</span>
+                        <span id="completion-counter" class="text-blue-700">0 / 8 Lengkap</span>
+                    </div>
+                    <p id="missing-fields-hint" class="text-[11px] text-slate-500">Sila lengkapkan semua maklumat wajib di atas untuk mengaktifkan butang Seterusnya.</p>
+                </div>
+
+                <!-- Butang Seterusnya (Hanya aktif apabila semua maklumat lengkap) -->
+                <button type="button" id="btn-next-to-lockers" onclick="proceedToLockerSelection()" disabled
+                    class="w-full py-3.5 px-5 rounded-xl font-bold text-sm bg-slate-300 text-slate-500 cursor-not-allowed transition flex items-center justify-center gap-2 shadow-xs">
+                    <span>Seterusnya: Pilih No. Loker</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </section>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- HALAMAN 2: PAPARAN PILIHAN NO LOKER (HILANG SELEPAS DIPILIH)         -->
+        <!-- =================================================================== -->
+        <section id="page-2" class="hidden animate-reveal bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-blue-600"></i>
+                    <span>Pilih Nombor Loker Yang Masih Ada</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Sila pilih <strong>satu</strong> nombor loker di bawah. Nombor loker yang telah dipilih akan hilang daripada senarai pilihan.
+                </p>
+            </div>
+
+            <!-- Info Murid Ringkas -->
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center justify-between text-xs">
+                <div>
+                    <span class="text-blue-600 font-semibold block">Pemohon:</span>
+                    <span id="step2-student-name" class="font-extrabold text-slate-800">--</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-blue-600 font-semibold block">Baki Loker Kosong:</span>
+                    <span id="step2-remaining-count" class="font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">0 Loker</span>
+                </div>
+            </div>
+
+            <!-- Grid Pilihan Nombor Loker Yang Masih Ada Sahaja -->
+            <div id="locker-selection-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-80 overflow-y-auto p-2 bg-slate-50 rounded-2xl border border-slate-200">
+                <!-- Butang loker kosong sahaja dipaparkan di sini -->
+            </div>
+
+            <!-- Paparan Loker Dipilih Semasa -->
+            <div id="chosen-locker-banner" class="hidden p-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-400 text-center">
+                <span class="text-xs font-semibold text-emerald-800 block">Nombor Loker Pilihan Anda:</span>
+                <span id="chosen-locker-display" class="text-2xl font-black text-emerald-900 tracking-wide">--</span>
+            </div>
+
+            <!-- Butang Navigasi -->
+            <div class="flex gap-2.5 pt-2">
+                <button type="button" onclick="goToPage(1)"
+                    class="w-1/3 py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Kembali
+                </button>
+                <button type="button" id="btn-confirm-locker-next" onclick="confirmLockerAndShowSummary()" disabled
+                    class="w-2/3 py-3 px-4 rounded-xl bg-slate-300 text-slate-500 cursor-not-allowed font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                    <span>Seterusnya: Papar Maklumat</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- HALAMAN 3: PAPARAN MAKLUMAT LENGKAP (UNTUK SCREENSHOT RUJUKAN)      -->
+        <!-- =================================================================== -->
+        <section id="page-3" class="hidden animate-reveal space-y-4">
+            <!-- Status Penghantaran ke Tab PERMOHONAN LOKER -->
+            <div id="sheet-submit-status" class="bg-blue-50 border border-blue-200 text-blue-800 rounded-2xl p-3 text-xs flex items-start gap-2.5 no-print">
+                <i class="fa-solid fa-circle-notch fa-spin text-blue-600 text-base mt-0.5"></i>
+                <span id="sheet-submit-status-text" class="font-semibold leading-relaxed">Menghantar data ke tab "PERMOHONAN LOKER" Google Sheet...</span>
+            </div>
+
+            <!-- Arahan Screenshot -->
+            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex items-center gap-3 shadow-xs no-print">
+                <div class="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-700 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-camera"></i>
+                </div>
+                <div class="text-xs">
+                    <h3 class="font-extrabold text-amber-900">Sila Screenshot Paparan Ini!</h3>
+                    <p class="text-amber-800 mt-0.5">Simpan tangkapan layar (screenshot) maklumat lengkap di bawah sebagai bukti rujukan rasmi pendaftaran peranti & sewaan loker anda.</p>
+                </div>
+            </div>
+
+            <!-- Kad Paparan Maklumat Lengkap dari Awal -->
+            <div id="screenshot-receipt-card" class="bg-white rounded-3xl shadow-md border border-slate-200 overflow-hidden">
+                <!-- Header Slip -->
+                <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white p-5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-widest text-emerald-200 font-bold block">Pengesahan Rasmi</span>
+                            <h2 class="text-lg font-extrabold leading-tight">SLIP PENDAFTARAN PERANTI & LOKER</h2>
+                        </div>
+                        <div class="bg-white/20 backdrop-blur-xs border border-white/30 rounded-2xl px-3.5 py-2 text-center">
+                            <span class="text-[10px] uppercase font-bold text-emerald-100 block">No. Loker</span>
+                            <span id="final-locker-no" class="text-xl font-black text-white">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Semua Maklumat yang Diisi dari Awal -->
+                <div class="p-5 space-y-4 text-xs">
+                    <!-- Butiran Murid -->
+                    <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
+                        <h3 class="text-[11px] font-extrabold text-blue-700 uppercase border-b border-slate-200 pb-1">
+                            A. Maklumat Murid
+                        </h3>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Nama Murid:</span>
+                            <span id="final-nama" class="font-bold text-slate-900 text-right">--</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Tingkatan:</span>
+                            <span id="final-tingkatan" class="font-bold text-slate-900">--</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Jantina:</span>
+                            <span id="final-jantina" class="font-bold text-slate-900">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Butiran Peranti & Kebenaran -->
+                    <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2">
+                        <h3 class="text-[11px] font-extrabold text-blue-700 uppercase border-b border-slate-200 pb-1">
+                            B. Maklumat Peranti & Kebenaran
+                        </h3>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Jenis Peranti:</span>
+                            <span id="final-peranti" class="font-bold text-slate-900 text-right">--</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Peraturan & Tatacara:</span>
+                            <span id="final-peraturan" class="font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">Setuju</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Nama Ibu/Bapa/Penjaga:</span>
+                            <span id="final-ibubapa" class="font-bold text-slate-900 text-right">--</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Persetujuan Ibu Bapa:</span>
+                            <span class="font-bold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Disahkan Setuju</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">Tarikh & Masa Daftar:</span>
+                            <span id="final-tarikh" class="font-mono font-semibold text-slate-700">--</span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-slate-500">ID Rujukan:</span>
+                            <span id="final-ref-id" class="font-mono font-bold text-blue-700">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Paparan 3 Gambar Peranti & Gambar Resit Pembayaran -->
+                    <div class="space-y-2.5">
+                        <h3 class="text-[11px] font-extrabold text-blue-700 uppercase">
+                            C. Lampiran Gambar Peranti (3 Gambar) & Resit Pembayaran
+                        </h3>
+                        <div class="grid grid-cols-4 gap-2">
+                            <div class="space-y-1 text-center">
+                                <img id="final-img-1" src="" alt="Gambar Peranti 1" class="w-full h-16 object-cover rounded-xl border border-slate-200">
+                                <span class="text-[9px] text-slate-500 block">Peranti 1</span>
+                            </div>
+                            <div class="space-y-1 text-center">
+                                <img id="final-img-2" src="" alt="Gambar Peranti 2" class="w-full h-16 object-cover rounded-xl border border-slate-200">
+                                <span class="text-[9px] text-slate-500 block">Peranti 2</span>
+                            </div>
+                            <div class="space-y-1 text-center">
+                                <img id="final-img-3" src="" alt="Gambar Peranti 3" class="w-full h-16 object-cover rounded-xl border border-slate-200">
+                                <span class="text-[9px] text-slate-500 block">Peranti 3</span>
+                            </div>
+                            <div class="space-y-1 text-center">
+                                <img id="final-img-resit" src="" alt="Resit Bayaran" class="w-full h-16 object-cover rounded-xl border-2 border-emerald-400">
+                                <span class="text-[9px] font-bold text-emerald-700 block">Resit Bayaran</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Butang Tindakan Selepas Selesai -->
+            <div class="grid grid-cols-2 gap-2.5 no-print">
+                <button type="button" onclick="window.print()"
+                    class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Cetak / Simpan PDF</span>
+                </button>
+                <button type="button" onclick="startNewRegistration()"
+                    class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Pendaftaran Baharu</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- MODAL TETAPAN WEBHOOK GOOGLE APPS SCRIPT (SIMPAN DATA KE SHEET)     -->
+    <!-- =================================================================== -->
+    <div id="webhook-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 space-y-3.5">
+            <div class="flex items-center justify-between border-b pb-2.5">
+                <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up text-blue-600"></i>
+                    <span>Integrasi & Ujian Google Apps Script</span>
+                </h3>
+                <button type="button" onclick="toggleWebhookModal()" class="text-slate-400 hover:text-slate-700">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Sistem ini membaca tab <strong>MUIRD</strong>, <strong>LOKER</strong>, <strong>LOKER TING 2–5</strong> melalui <code class="bg-slate-100 px-1 rounded">doGet(e)</code> dan menulis ke tab <strong>PERMOHONAN LOKER</strong> melalui <code class="bg-slate-100 px-1 rounded">doPost(e)</code>.
+            </p>
+            <div>
+                <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Web App URL (/exec)</label>
+                <input type="url" id="input-webhook-url" placeholder="https://script.google.com/macros/s/.../exec"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <!-- Bahagian Ujian Hantar Terus ke Tab PERMOHONAN LOKER -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-slate-700">Uji Sambungan Tulis ke Sheet:</span>
+                    <button type="button" onclick="testPostToSheet()" id="btn-test-post"
+                        class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg transition">
+                        <i class="fa-solid fa-paper-plane mr-1"></i>Uji Hantar Data
+                    </button>
+                </div>
+                <p id="test-post-result" class="text-[11px] text-slate-500">Klik "Uji Hantar Data" untuk mengesahkan tab <strong>PERMOHONAN LOKER</strong> menerima data.</p>
+            </div>
+
+            <div class="pt-1 border-t border-slate-100 flex items-center justify-between">
+                <button type="button" onclick="resetRentedLockersDemo()" class="text-[11px] font-semibold text-red-600 hover:underline">
+                    Set Semula Loker Tempatan
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="toggleWebhookModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                        Tutup
+                    </button>
+                    <button type="button" onclick="saveWebhookUrl()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+                        Simpan & Segerak
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logik Sistem -->
+    <script>
+        // =========================================================================
+        // KONFIGURASI GOOGLE SHEET & APPS SCRIPT ANDA
+        // =========================================================================
+        const SPREADSHEET_ID = '1kOYPPXIQ4XtATyckMObVYbERhoLhQ86L_lsihhFAruE';
+        const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxatpuvv3Y6HqA2Hi-gL-xVxl_pOIAoHv69q_BReDrU1sn24VaXN8qagiDxjEjWDhMuPw/exec';
+        const STORAGE_RENTED_KEY = 'eperanti_rented_lockers_' + SPREADSHEET_ID;
+        const STORAGE_RECORDS_KEY = 'eperanti_submissions_' + SPREADSHEET_ID;
+        const STORAGE_WEBHOOK_KEY = 'eperanti_webhook_url_' + SPREADSHEET_ID;
+
+        function getActiveWebhookUrl() {
+            const saved = localStorage.getItem(STORAGE_WEBHOOK_KEY);
+            return (saved && saved.trim()) ? saved.trim() : DEFAULT_WEBHOOK_URL;
+        }
+
+        // Data sandaran jika sambungan luar talian
+        let muridList = [
+            { nama: "AMIR RASHEED BIN MOHAMMAD HAFIZ", tingkatan: "1", jantina: "LELAKI" },
+            { nama: "ANAS ZAHIN BIN AZLAN", tingkatan: "1", jantina: "LELAKI" },
+            { nama: "AUNI MADIHAH BINTI MOHD ADIB", tingkatan: "1", jantina: "PEREMPUAN" },
+            { nama: "NURIN AFIQAH BINTI KAMARUL FIQRI", tingkatan: "4 JA", jantina: "PEREMPUAN" },
+            { nama: "HANIS MARDHIAH BINTI AHMAD RIZAL", tingkatan: "4 JA", jantina: "PEREMPUAN" }
+        ];
+
+        // Struktur loker mengikut tab Tingkatan & Jantina (cth: LELAKI LOKER TING 2, PEREMPUAN LOKER TING 2, dll.)
+        let lokerByTingkatan = {
+            "1": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+            "1_LELAKI": [],
+            "1_PEREMPUAN": [],
+            "2": ["B1S1", "B1S2", "B1S3", "B1S4", "B1S5", "B1S6"],
+            "2_LELAKI": [],
+            "2_PEREMPUAN": [],
+            "3": ["B3S1", "B3S2", "B3S3", "B3S4", "B3S5", "B3S6"],
+            "3_LELAKI": [],
+            "3_PEREMPUAN": [],
+            "4": ["1A", "1B", "2A", "2B", "3A", "3B", "4A", "4B"],
+            "4_LELAKI": [],
+            "4_PEREMPUAN": [],
+            "5": ["49A", "49B", "50A", "50B", "51A", "51B"],
+            "5_LELAKI": [],
+            "5_PEREMPUAN": []
+        };
+
+        // Rekod nombor loker yang telah disewa (dari Kolum L tab PERMOHONAN LOKER)
+        let rentedLockers = new Set();
+
+        // State borang (medan sepadan dengan parameter doPost(e) Apps Script)
+        let formState = {
+            nama: "",
+            tingkatan: "",
+            jantina: "",
+            jenisPeranti: "",
+            img1: null,
+            img2: null,
+            img3: null,
+            setujuPeraturan: false,
+            namaIbubapa: "",
+            persetujuanIbubapa: false,
+            resitImg: null,
+            selectedLoker: null,
+            tarikh: ""
+        };
+
+        // =========================================================================
+        // AUTO-PENGESANAN SMART FALLBACK LOGO DARI FOLDER "SEWAAN LOKER 2027"
+        // =========================================================================
+        function applyHeaderLogoUrl(logoSrc) {
+            if (!logoSrc) return;
+            const logoImg = document.getElementById('header-logo-img');
+            const logoFallback = document.getElementById('header-logo-fallback');
+            if (!logoImg || !logoFallback) return;
+
+            logoImg.onload = function() {
+                logoImg.classList.remove('hidden');
+                logoFallback.classList.add('hidden');
+            };
+            logoImg.onerror = function() {
+                logoImg.classList.add('hidden');
+                logoFallback.classList.remove('hidden');
+            };
+            logoImg.src = logoSrc;
+        }
+
+        function initSmartLogoFallback() {
+            const folderPaths = [
+                'SEWAAN LOKER 2027/',
+                './SEWAAN LOKER 2027/',
+                'sewaan loker 2027/',
+                './sewaan loker 2027/',
+                'Sewaan Loker 2027/',
+                './Sewaan Loker 2027/',
+                '../SEWAAN LOKER 2027/',
+                '../sewaan loker 2027/',
+                '',
+                './'
+            ];
+            const fileNames = [
+                'LOGO-SEPINTAR-SPIN',
+                'logo-sepintar-spin',
+                'Logo-Sepintar-Spin'
+            ];
+            const extensions = [
+                '.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif',
+                '.PNG', '.JPG', '.JPEG', '.SVG', '.WEBP', '.GIF'
+            ];
+
+            const candidateUrls = [];
+            folderPaths.forEach(folder => {
+                fileNames.forEach(name => {
+                    extensions.forEach(ext => {
+                        candidateUrls.push(folder + name + ext);
+                    });
+                });
+            });
+
+            let currentIndex = 0;
+            function tryNextLogoCandidate() {
+                if (currentIndex >= candidateUrls.length) return;
+                const urlToTest = candidateUrls[currentIndex++];
+                const testImg = new Image();
+                testImg.onload = function() {
+                    applyHeaderLogoUrl(urlToTest);
+                };
+                testImg.onerror = function() {
+                    tryNextLogoCandidate();
+                };
+                testImg.src = urlToTest;
+            }
+
+            tryNextLogoCandidate();
+        }
+
+        // =========================================================================
+        // INISIALISASI & SEGERAK GOOGLE SHEET / APPS SCRIPT
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initSmartLogoFallback();
+            rentedLockers = new Set();
+            localStorage.removeItem(STORAGE_RENTED_KEY);
+            renderStudentDropdown(muridList);
+            updateMuridBadge();
+
+            const activeWebhook = getActiveWebhookUrl();
+            const modalInput = document.getElementById('input-webhook-url');
+            if (modalInput) modalInput.value = activeWebhook;
+
+            // Tutup dropdown apabila klik di luar kotak nama
+            document.addEventListener('click', (e) => {
+                const dropdown = document.getElementById('student-dropdown-list');
+                const input = document.getElementById('input-nama-murid');
+                if (dropdown && !dropdown.contains(e.target) && e.target !== input && !e.target.closest('button[aria-label="Buka Senarai Nama Murid"]')) {
+                    closeStudentDropdown();
+                }
+            });
+
+            // Muat data langsung daripada Apps Script atau Google Sheet
+            syncFromGoogleSheet(false);
+        });
+
+        function saveLocalRentedLockers() {
+            try {
+                localStorage.setItem(STORAGE_RENTED_KEY, JSON.stringify(Array.from(rentedLockers)));
+            } catch (e) {
+                console.error('Gagal menyimpan loker disewa:', e);
+            }
+        }
+
+        function syncFromGoogleSheet(showNotification) {
+            const webhookUrl = getActiveWebhookUrl();
+            if (webhookUrl) {
+                fetchFromAppsScriptJsonp(webhookUrl, showNotification);
+            } else {
+                fetchDirectlyFromSheetTabs(showNotification);
+            }
+        }
+
+        function fetchFromAppsScriptJsonp(url, showNotification) {
+            const statusDot = document.getElementById('sheet-status-dot');
+            const statusText = document.getElementById('sheet-status-text');
+            const syncIcon = document.getElementById('sync-icon');
+
+            if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping';
+            if (statusText) statusText.innerText = 'Memuat data melalui Google Apps Script...';
+            if (syncIcon) syncIcon.classList.add('fa-spin');
+
+            const callbackName = 'jsonp_callback_' + Math.round(100000 * Math.random());
+            const script = document.createElement('script');
+
+            const timeout = setTimeout(() => {
+                cleanup();
+                fetchDirectlyFromSheetTabs(showNotification);
+            }, 9000);
+
+            function cleanup() {
+                clearTimeout(timeout);
+                delete window[callbackName];
+                if (script.parentNode) script.parentNode.removeChild(script);
+            }
+
+            window[callbackName] = function(data) {
+                cleanup();
+                if (syncIcon) syncIcon.classList.remove('fa-spin');
+
+                if (data) {
+                    if (Array.isArray(data.murid) && data.murid.length > 0) {
+                        muridList = data.murid.map(m => ({
+                            nama: String(m.nama || '').trim().toUpperCase(),
+                            tingkatan: String(m.tingkatan || '').trim().toUpperCase(),
+                            jantina: String(m.jantina || '').trim().toUpperCase()
+                        }));
+                        renderStudentDropdown(muridList);
+                        updateMuridBadge();
+                    }
+
+                    if (data.lokerByTingkatan) {
+                        lokerByTingkatan = Object.assign({}, lokerByTingkatan, data.lokerByTingkatan);
+                    }
+
+                    // Pastikan tab mengikut jantina (LELAKI/PEREMPUAN LOKER TING 2 & 3) sentiasa dimuatkan
+                    fetchGenderSpecificLockerTabs();
+
+                    const freshRented = new Set();
+                    if (Array.isArray(data.permohonanDisewa)) {
+                        data.permohonanDisewa.forEach(item => {
+                            const no = String(item.noLoker || '').trim().toUpperCase();
+                            const tKey = extractTingkatanKey(item.tingkatan);
+                            const jKey = extractJantinaKey(item.jantina);
+                            if (no && no !== 'NO LOKER') {
+                                if (tKey && jKey) {
+                                    freshRented.add(`${tKey}|${jKey}|${no}`);
+                                } else {
+                                    freshRented.add(no);
+                                }
+                            }
+                        });
+                    } else if (Array.isArray(data.lokerDisewa)) {
+                        data.lokerDisewa.forEach(no => {
+                            const cleanNo = String(no || '').trim().toUpperCase();
+                            if (cleanNo && cleanNo !== 'NO LOKER') {
+                                freshRented.add(cleanNo);
+                            }
+                        });
+                    }
+                    rentedLockers = freshRented;
+                    saveLocalRentedLockers();
+
+                    if (formState.tingkatan) {
+                        renderAvailableLockersPreview();
+                    }
+                    const page2 = document.getElementById('page-2');
+                    if (page2 && !page2.classList.contains('hidden')) {
+                        renderLockerSelectionButtons();
+                    }
+
+                    if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                    if (statusText) statusText.innerText = `Apps Script Live (${muridList.length} murid • ${rentedLockers.size} loker disewa)`;
+                    if (showNotification) {
+                        showToast(`Data disegerakkan (${muridList.length} murid, ${rentedLockers.size} loker ditempah)!`, 'success');
+                    }
+                }
+            };
+
+            script.onerror = function() {
+                cleanup();
+                fetchDirectlyFromSheetTabs(showNotification);
+            };
+
+            const sep = url.indexOf('?') !== -1 ? '&' : '?';
+            script.src = `${url}${sep}callback=${callbackName}&t=${Date.now()}`;
+            document.body.appendChild(script);
+        }
+
+        function fetchDirectlyFromSheetTabs(showNotification) {
+            const statusDot = document.getElementById('sheet-status-dot');
+            const statusText = document.getElementById('sheet-status-text');
+            const syncIcon = document.getElementById('sync-icon');
+
+            loadGoogleSheetTab('MUIRD', (table) => {
+                const parsed = parseMuridTable(table);
+                if (parsed.length > 0) {
+                    muridList = parsed;
+                    renderStudentDropdown(muridList);
+                    updateMuridBadge();
+                }
+                if (syncIcon) syncIcon.classList.remove('fa-spin');
+                if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                if (statusText) statusText.innerText = `Terhubung ke Google Sheet (${muridList.length} murid)`;
+                if (showNotification) showToast('Senarai murid dimuat turun dari Google Sheet!', 'success');
+            }, () => {
+                loadGoogleSheetTab('MURID', (table) => {
+                    const parsed = parseMuridTable(table);
+                    if (parsed.length > 0) {
+                        muridList = parsed;
+                        renderStudentDropdown(muridList);
+                        updateMuridBadge();
+                    }
+                    if (syncIcon) syncIcon.classList.remove('fa-spin');
+                    if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                    if (statusText) statusText.innerText = `Terhubung ke Google Sheet (${muridList.length} murid)`;
+                }, () => {
+                    if (syncIcon) syncIcon.classList.remove('fa-spin');
+                    if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+                    if (statusText) statusText.innerText = 'Mod Sandaran Tempatan (Semak akses perkongsian Sheet)';
+                });
+            });
+
+            const tabMap = {
+                '1': 'LOKER',
+                '1_LELAKI': 'LELAKI LOKER TING 1',
+                '1_PEREMPUAN': 'PEREMPUAN LOKER TING 1',
+                '2': 'LOKER TING 2',
+                '2_LELAKI': 'LELAKI LOKER TING 2',
+                '2_PEREMPUAN': 'PEREMPUAN LOKER TING 2',
+                '3': 'LOKER TING 3',
+                '3_LELAKI': 'LELAKI LOKER TING 3',
+                '3_PEREMPUAN': 'PEREMPUAN LOKER TING 3',
+                '4': 'LOKER TING 4',
+                '4_LELAKI': 'LELAKI LOKER TING 4',
+                '4_PEREMPUAN': 'PEREMPUAN LOKER TING 4',
+                '5': 'LOKER TING 5',
+                '5_LELAKI': 'LELAKI LOKER TING 5',
+                '5_PEREMPUAN': 'PEREMPUAN LOKER TING 5'
+            };
+
+            Object.keys(tabMap).forEach(key => {
+                loadGoogleSheetTab(tabMap[key], (table) => {
+                    const list = parseSingleColumnLockerTab(table);
+                    if (list.length > 0) {
+                        lokerByTingkatan[key] = list;
+                        if (formState.tingkatan) renderAvailableLockersPreview();
+                    }
+                });
+            });
+
+            loadGoogleSheetTab('PERMOHONAN LOKER', (table) => {
+                if (!table || !table.rows) return;
+                const sheetRented = new Set();
+                for (let i = 0; i < table.rows.length; i++) {
+                    const row = table.rows[i];
+                    if (row && row.c && row.c[11] && row.c[11].v !== null) {
+                        const val = String(row.c[11].v).trim().toUpperCase();
+                        if (val && val !== 'NO LOKER' && val !== 'LOKER') {
+                            const tVal = (row.c[1] && row.c[1].v !== null) ? extractTingkatanKey(row.c[1].v) : '';
+                            const jVal = (row.c[2] && row.c[2].v !== null) ? extractJantinaKey(row.c[2].v) : '';
+                            if (tVal && jVal) {
+                                sheetRented.add(`${tVal}|${jVal}|${val}`);
+                            } else {
+                                sheetRented.add(val);
+                            }
+                        }
+                    }
+                }
+                rentedLockers = sheetRented;
+                saveLocalRentedLockers();
+                if (formState.tingkatan) renderAvailableLockersPreview();
+                const page2 = document.getElementById('page-2');
+                if (page2 && !page2.classList.contains('hidden')) {
+                    renderLockerSelectionButtons();
+                }
+            });
+        }
+
+        function loadGoogleSheetTab(sheetName, onSuccess, onError) {
+            const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+            fetch(url)
+                .then(res => res.text())
+                .then(text => {
+                    const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+                    if (match && match[1]) {
+                        const json = JSON.parse(match[1]);
+                        if (json && json.table && onSuccess) {
+                            onSuccess(json.table);
+                            return;
+                        }
+                    }
+                    if (onError) onError();
+                })
+                .catch(() => {
+                    if (onError) onError();
+                });
+        }
+
+        function parseMuridTable(table) {
+            if (!table || !table.rows) return [];
+            const list = [];
+            for (let i = 0; i < table.rows.length; i++) {
+                const row = table.rows[i];
+                if (!row || !row.c || !row.c[0] || row.c[0].v === null) continue;
+                const nama = String(row.c[0].v).trim().toUpperCase();
+                if (!nama || nama === 'NAMA' || nama === 'NAMA MURID') continue;
+                const tingkatan = (row.c[1] && row.c[1].v !== null) ? String(row.c[1].v).trim().toUpperCase() : '';
+                const jantina = (row.c[2] && row.c[2].v !== null) ? String(row.c[2].v).trim().toUpperCase() : '';
+                list.push({ nama, tingkatan, jantina });
+            }
+            return list;
+        }
+
+        function fetchGenderSpecificLockerTabs() {
+            const genderTabMap = {
+                '1_LELAKI': 'LELAKI LOKER TING 1',
+                '1_PEREMPUAN': 'PEREMPUAN LOKER TING 1',
+                '2_LELAKI': 'LELAKI LOKER TING 2',
+                '2_PEREMPUAN': 'PEREMPUAN LOKER TING 2',
+                '3_LELAKI': 'LELAKI LOKER TING 3',
+                '3_PEREMPUAN': 'PEREMPUAN LOKER TING 3',
+                '4_LELAKI': 'LELAKI LOKER TING 4',
+                '4_PEREMPUAN': 'PEREMPUAN LOKER TING 4',
+                '5_LELAKI': 'LELAKI LOKER TING 5',
+                '5_PEREMPUAN': 'PEREMPUAN LOKER TING 5'
+            };
+
+            Object.keys(genderTabMap).forEach(key => {
+                if (Array.isArray(lokerByTingkatan[key]) && lokerByTingkatan[key].length > 0) return;
+                loadGoogleSheetTab(genderTabMap[key], (table) => {
+                    const list = parseSingleColumnLockerTab(table);
+                    if (list.length > 0) {
+                        lokerByTingkatan[key] = list;
+                        if (formState.tingkatan) renderAvailableLockersPreview();
+                        const page2 = document.getElementById('page-2');
+                        if (page2 && !page2.classList.contains('hidden')) {
+                            renderLockerSelectionButtons();
+                        }
+                    }
+                });
+            });
+        }
+
+        function parseSingleColumnLockerTab(table) {
+            if (!table || !table.rows) return [];
+            const list = [];
+            for (let i = 0; i < table.rows.length; i++) {
+                const row = table.rows[i];
+                if (!row || !row.c || !row.c[0] || row.c[0].v === null) continue;
+                const noLoker = String(row.c[0].v).trim();
+                if (!noLoker || noLoker.toUpperCase() === 'NO LOKER' || noLoker.toUpperCase() === 'LOKER') continue;
+                if (row.c[1] && row.c[1].v !== null) {
+                    const statusVal = String(row.c[1].v).trim().toUpperCase();
+                    if (statusVal && statusVal !== 'STATUS' && statusVal !== 'TERSEDIA') continue;
+                }
+                list.push(noLoker);
+            }
+            return list;
+        }
+
+        // =========================================================================
+        // KAWALAN DROPDOWN NAMA MURID & AUTO-ISI TINGKATAN / JANTINA
+        // =========================================================================
+        function updateMuridBadge() {
+            const badge = document.getElementById('murid-count-badge');
+            if (badge) badge.innerText = `${muridList.length} Murid`;
+        }
+
+        function renderStudentDropdown(list) {
+            const dropdown = document.getElementById('student-dropdown-list');
+            if (!dropdown) return;
+
+            if (!list || list.length === 0) {
+                dropdown.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">Tiada nama padan. Anda boleh terus menaip nama penuh sendiri.</div>`;
+                return;
+            }
+
+            dropdown.innerHTML = '';
+            list.slice(0, 80).forEach(student => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'w-full text-left px-3.5 py-2.5 hover:bg-blue-50 transition flex items-center justify-between gap-2 text-xs';
+                item.innerHTML = `
+                    <span class="font-bold text-slate-800 truncate">${student.nama}</span>
+                    <span class="shrink-0 text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">
+                        ${student.tingkatan} • ${student.jantina}
+                    </span>
+                `;
+                item.onclick = () => selectStudent(student);
+                dropdown.appendChild(item);
+            });
+        }
+
+        function openStudentDropdown() {
+            const dropdown = document.getElementById('student-dropdown-list');
+            const chevron = document.getElementById('dropdown-chevron');
+            if (dropdown) dropdown.classList.remove('hidden');
+            if (chevron) chevron.classList.add('rotate-180');
+        }
+
+        function closeStudentDropdown() {
+            const dropdown = document.getElementById('student-dropdown-list');
+            const chevron = document.getElementById('dropdown-chevron');
+            if (dropdown) dropdown.classList.add('hidden');
+            if (chevron) chevron.classList.remove('rotate-180');
+        }
+
+        function toggleStudentDropdown() {
+            const dropdown = document.getElementById('student-dropdown-list');
+            if (!dropdown) return;
+            if (dropdown.classList.contains('hidden')) {
+                renderStudentDropdown(muridList);
+                openStudentDropdown();
+            } else {
+                closeStudentDropdown();
+            }
+        }
+
+        function handleStudentSearchInput() {
+            const input = document.getElementById('input-nama-murid');
+            const val = input.value.trim().toUpperCase();
+            const filtered = muridList.filter(m => m.nama.includes(val));
+            renderStudentDropdown(filtered);
+            openStudentDropdown();
+
+            const exactMatch = muridList.find(m => m.nama === val);
+            const tingInput = document.getElementById('input-tingkatan');
+            const jantinaInput = document.getElementById('input-jantina');
+            const banner = document.getElementById('manual-entry-banner');
+
+            if (exactMatch) {
+                selectStudent(exactMatch);
+            } else {
+                formState.nama = val;
+                if (val.length >= 2) {
+                    tingInput.readOnly = false;
+                    jantinaInput.readOnly = false;
+                    tingInput.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 uppercase transition';
+                    jantinaInput.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500 uppercase transition';
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+                validatePage1Form();
+            }
+        }
+
+        function selectStudent(student) {
+            const inputNama = document.getElementById('input-nama-murid');
+            const tingInput = document.getElementById('input-tingkatan');
+            const jantinaInput = document.getElementById('input-jantina');
+            const banner = document.getElementById('manual-entry-banner');
+
+            inputNama.value = student.nama;
+            tingInput.value = student.tingkatan;
+            jantinaInput.value = student.jantina;
+
+            tingInput.readOnly = true;
+            jantinaInput.readOnly = true;
+            tingInput.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 text-sm font-bold outline-none uppercase transition';
+            jantinaInput.className = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 text-sm font-bold outline-none uppercase transition';
+            banner.classList.add('hidden');
+
+            formState.nama = student.nama;
+            formState.tingkatan = student.tingkatan;
+            formState.jantina = student.jantina;
+
+            closeStudentDropdown();
+            renderAvailableLockersPreview();
+            validatePage1Form();
+        }
+
+        function onManualProfileEdit() {
+            const tingVal = document.getElementById('input-tingkatan').value.trim().toUpperCase();
+            const jantinaVal = document.getElementById('input-jantina').value.trim().toUpperCase();
+            formState.tingkatan = tingVal;
+            formState.jantina = jantinaVal;
+            renderAvailableLockersPreview();
+            validatePage1Form();
+        }
+
+        // =========================================================================
+        // PAPARAN NO. LOKER YANG MASIH BOLEH SEWA & BORANG PERANTI
+        // =========================================================================
+        function extractTingkatanKey(tingStr) {
+            const match = String(tingStr || '').match(/[1-5]/);
+            return match ? match[0] : '1';
+        }
+
+        function extractJantinaKey(jantinaStr) {
+            const val = String(jantinaStr || '').trim().toUpperCase();
+            if (!val) return '';
+            if (val === 'L' || val.startsWith('LELAKI')) return 'LELAKI';
+            if (val === 'P' || val.startsWith('PEREMPUAN')) return 'PEREMPUAN';
+            return '';
+        }
+
+        function getAvailableLockersForCurrentStudent() {
+            const key = extractTingkatanKey(formState.tingkatan);
+            const jantinaKey = extractJantinaKey(formState.jantina);
+            const genderSpecificKey = jantinaKey ? `${key}_${jantinaKey}` : '';
+
+            let allForTing = [];
+            if (genderSpecificKey && Array.isArray(lokerByTingkatan[genderSpecificKey]) && lokerByTingkatan[genderSpecificKey].length > 0) {
+                allForTing = lokerByTingkatan[genderSpecificKey];
+            } else {
+                const hasGenderTabsForTing = (Array.isArray(lokerByTingkatan[`${key}_LELAKI`]) && lokerByTingkatan[`${key}_LELAKI`].length > 0) ||
+                                             (Array.isArray(lokerByTingkatan[`${key}_PEREMPUAN`]) && lokerByTingkatan[`${key}_PEREMPUAN`].length > 0);
+                if (hasGenderTabsForTing && !jantinaKey) {
+                    return [];
+                }
+                allForTing = lokerByTingkatan[key] || lokerByTingkatan['1'] || [];
+            }
+
+            return allForTing.filter(no => {
+                const cleanNo = String(no).trim().toUpperCase();
+                const compositeKey = (key && jantinaKey) ? `${key}|${jantinaKey}|${cleanNo}` : '';
+                return !rentedLockers.has(cleanNo) && (!compositeKey || !rentedLockers.has(compositeKey));
+            });
+        }
+
+        function renderAvailableLockersPreview() {
+            const previewSection = document.getElementById('available-lockers-preview-section');
+            const formSection = document.getElementById('device-details-form-section');
+            if (!formState.nama || !formState.tingkatan) {
+                if (previewSection) previewSection.classList.add('hidden');
+                if (formSection) formSection.classList.add('hidden');
+                return;
+            }
+
+            if (previewSection) previewSection.classList.remove('hidden');
+            if (formSection) formSection.classList.remove('hidden');
+
+            const jantinaKey = extractJantinaKey(formState.jantina);
+            const available = getAvailableLockersForCurrentStudent();
+            document.getElementById('preview-tingkatan-label').innerText = jantinaKey
+                ? `Tingkatan ${formState.tingkatan} (${jantinaKey})`
+                : `Tingkatan ${formState.tingkatan}`;
+            document.getElementById('preview-available-badge').innerText = `${available.length} Masih Kosong`;
+
+            const chipsContainer = document.getElementById('preview-locker-chips');
+            if (available.length === 0) {
+                chipsContainer.innerHTML = !jantinaKey
+                    ? `<span class="text-xs text-amber-700 font-semibold">Sila isi Jantina (LELAKI / PEREMPUAN) untuk memaparkan senarai nombor loker.</span>`
+                    : `<span class="text-xs text-red-600 font-semibold">Tiada kekosongan loker untuk tingkatan dan jantina ini.</span>`;
+                return;
+            }
+
+            chipsContainer.innerHTML = available.map(no => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-extrabold text-xs shadow-2xs">
+                    <i class="fa-solid fa-lock-open text-[10px] text-emerald-600"></i>${no}
+                </span>
+            `).join('');
+        }
+
+        function compressImageToDataUrl(file, maxWidth, quality, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxWidth) {
+                        h = Math.round((h * maxWidth) / w);
+                        w = maxWidth;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    callback(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleImageFile(input, previewId, stateKey) {
+            if (!input.files || !input.files[0]) return;
+            compressImageToDataUrl(input.files[0], 800, 0.72, (dataUrl) => {
+                formState[stateKey] = dataUrl;
+                const box = document.getElementById(previewId);
+                if (box) {
+                    box.innerHTML = `
+                        <img src="${dataUrl}" alt="Pratonton" class="w-full h-16 object-cover rounded-lg border border-blue-200">
+                        <span class="text-[10px] font-bold text-emerald-700 mt-1"><i class="fa-solid fa-check-circle"></i> Dimuat Naik</span>
+                    `;
+                }
+                validatePage1Form();
+            });
+        }
+
+        function handleResitFile(input) {
+            if (!input.files || !input.files[0]) return;
+            compressImageToDataUrl(input.files[0], 800, 0.72, (dataUrl) => {
+                formState.resitImg = dataUrl;
+                const box = document.getElementById('prev-resit-box');
+                if (box) {
+                    box.innerHTML = `
+                        <img src="${dataUrl}" alt="Resit" class="w-12 h-12 object-cover rounded-xl border border-emerald-300">
+                        <div class="text-left">
+                            <span class="block text-xs font-bold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Gambar Resit Diterima</span>
+                            <span class="text-[11px] text-slate-500">Klik di sini jika ingin menukar gambar</span>
+                        </div>
+                    `;
+                }
+                validatePage1Form();
+            });
+        }
+
+        function validatePage1Form() {
+            const jenisPeranti = document.getElementById('input-jenis-peranti').value;
+            const peraturanRadio = document.querySelector('input[name="peraturan_choice"]:checked');
+            const namaIbubapa = document.getElementById('input-nama-ibubapa').value.trim().toUpperCase();
+            const persetujuanIbubapa = document.getElementById('check-persetujuan-ibubapa').checked;
+
+            const warningEl = document.getElementById('peraturan-warning');
+            if (peraturanRadio && peraturanRadio.value === 'Tidak Setuju') {
+                warningEl.classList.remove('hidden');
+            } else {
+                warningEl.classList.add('hidden');
+            }
+
+            const isSetuju = !!(peraturanRadio && peraturanRadio.value === 'Setuju');
+            formState.jenisPeranti = jenisPeranti;
+            formState.setujuPeraturan = isSetuju;
+            formState.namaIbubapa = namaIbubapa;
+            formState.persetujuanIbubapa = persetujuanIbubapa;
+
+            const checks = [
+                { ok: !!(formState.nama && formState.tingkatan && formState.jantina), label: 'Profil Murid' },
+                { ok: !!jenisPeranti, label: 'Jenis Peranti' },
+                { ok: !!formState.img1, label: 'Gambar Peranti 1' },
+                { ok: !!formState.img2, label: 'Gambar Peranti 2' },
+                { ok: !!formState.img3, label: 'Gambar Peranti 3' },
+                { ok: isSetuju, label: 'Persetujuan Peraturan' },
+                { ok: !!(namaIbubapa && persetujuanIbubapa), label: 'Maklumat & Persetujuan Ibu Bapa' },
+                { ok: !!formState.resitImg, label: 'Gambar Resit Pembayaran' }
+            ];
+
+            const completed = checks.filter(c => c.ok).length;
+            const missing = checks.filter(c => !c.ok).map(c => c.label);
+
+            const counterEl = document.getElementById('completion-counter');
+            const hintEl = document.getElementById('missing-fields-hint');
+            const btnNext = document.getElementById('btn-next-to-lockers');
+
+            if (counterEl) counterEl.innerText = `${completed} / 8 Lengkap`;
+
+            if (completed === 8) {
+                if (hintEl) {
+                    hintEl.className = 'text-[11px] text-emerald-700 font-semibold';
+                    hintEl.innerText = 'Semua maklumat lengkap! Sila tekan butang Seterusnya untuk memilih nombor loker.';
+                }
+                btnNext.disabled = false;
+                btnNext.className = 'w-full py-3.5 px-5 rounded-xl font-bold text-sm bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition flex items-center justify-center gap-2 shadow-md';
+            } else {
+                if (hintEl) {
+                    hintEl.className = 'text-[11px] text-slate-500';
+                    hintEl.innerText = `Belum lengkap: ${missing.join(', ')}.`;
+                }
+                btnNext.disabled = true;
+                btnNext.className = 'w-full py-3.5 px-5 rounded-xl font-bold text-sm bg-slate-300 text-slate-500 cursor-not-allowed transition flex items-center justify-center gap-2 shadow-xs';
+            }
+        }
+
+        function goToPage(pageNum) {
+            [1, 2, 3].forEach(num => {
+                document.getElementById(`page-${num}`).classList.add('hidden');
+                const nav = document.getElementById(`nav-step-${num}`);
+                if (!nav) return;
+                const badge = nav.querySelector('div');
+                if (num < pageNum) {
+                    nav.className = 'flex-1 flex flex-col items-center text-emerald-700 font-bold';
+                    badge.className = 'w-7 h-7 rounded-full border-2 border-emerald-600 bg-emerald-50 flex items-center justify-center mb-1 text-xs';
+                } else if (num === pageNum) {
+                    nav.className = 'flex-1 flex flex-col items-center text-blue-700 font-bold';
+                    badge.className = 'w-7 h-7 rounded-full border-2 border-blue-600 bg-blue-50 flex items-center justify-center mb-1 text-xs';
+                } else {
+                    nav.className = 'flex-1 flex flex-col items-center text-slate-400';
+                    badge.className = 'w-7 h-7 rounded-full border-2 border-slate-300 bg-slate-50 flex items-center justify-center mb-1 text-xs';
+                }
+            });
+
+            document.getElementById(`page-${pageNum}`).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // HALAMAN 2: PEMILIHAN NOMBOR LOKER YANG MASIH ADA
+        // =========================================================================
+        function proceedToLockerSelection() {
+            formState.selectedLoker = null;
+            document.getElementById('chosen-locker-banner').classList.add('hidden');
+
+            const btnConfirm = document.getElementById('btn-confirm-locker-next');
+            btnConfirm.disabled = true;
+            btnConfirm.className = 'w-2/3 py-3 px-4 rounded-xl bg-slate-300 text-slate-500 cursor-not-allowed font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm';
+
+            document.getElementById('step2-student-name').innerText = `${formState.nama} (${formState.tingkatan} • ${formState.jantina})`;
+            renderLockerSelectionButtons();
+            goToPage(2);
+        }
+
+        function renderLockerSelectionButtons() {
+            const grid = document.getElementById('locker-selection-grid');
+            const remainingBadge = document.getElementById('step2-remaining-count');
+            if (!grid) return;
+
+            const available = getAvailableLockersForCurrentStudent();
+            if (remainingBadge) remainingBadge.innerText = `${available.length} Loker`;
+
+            grid.innerHTML = '';
+            if (available.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs font-semibold text-red-600">Maaf, semua loker untuk tingkatan ini telah habis disewa.</div>`;
+                return;
+            }
+
+            available.forEach(noLoker => {
+                const isSelected = String(formState.selectedLoker) === String(noLoker);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.innerText = noLoker;
+                btn.className = isSelected
+                    ? 'py-3 px-2 rounded-xl border-2 border-blue-700 bg-blue-600 text-white font-black text-xs sm:text-sm shadow-md transform scale-105 transition cursor-pointer'
+                    : 'py-3 px-2 rounded-xl border border-emerald-400 bg-white hover:bg-emerald-600 hover:text-white text-emerald-800 font-extrabold text-xs sm:text-sm shadow-2xs transition cursor-pointer';
+                btn.onclick = () => selectLockerNumber(noLoker);
+                grid.appendChild(btn);
+            });
+        }
+
+        function selectLockerNumber(noLoker) {
+            formState.selectedLoker = noLoker;
+
+            const banner = document.getElementById('chosen-locker-banner');
+            const display = document.getElementById('chosen-locker-display');
+            banner.classList.remove('hidden');
+            display.innerText = noLoker;
+
+            const btnConfirm = document.getElementById('btn-confirm-locker-next');
+            btnConfirm.disabled = false;
+            btnConfirm.className = 'w-2/3 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md';
+
+            renderLockerSelectionButtons();
+        }
+
+        // =========================================================================
+        // HALAMAN 3: PENGESAHAN, HANTAR KE GOOGLE SHEET & SLIP SCREENSHOT
+        // =========================================================================
+        async function confirmLockerAndShowSummary() {
+            if (!formState.selectedLoker) {
+                showToast('Sila pilih satu nombor loker terlebih dahulu.', 'error');
+                return;
+            }
+
+            const rawChosenNo = String(formState.selectedLoker).trim();
+            const now = new Date();
+            const tarikhStr = now.toLocaleDateString('ms-MY', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+                ' ' + now.toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
+            formState.tarikh = tarikhStr;
+
+            const refId = 'DEV-' + now.getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000);
+
+            // Isi paparan slip rujukan lengkap
+            document.getElementById('final-locker-no').innerText = rawChosenNo;
+            document.getElementById('final-nama').innerText = formState.nama;
+            document.getElementById('final-tingkatan').innerText = formState.tingkatan;
+            document.getElementById('final-jantina').innerText = formState.jantina;
+            document.getElementById('final-peranti').innerText = formState.jenisPeranti;
+            document.getElementById('final-peraturan').innerText = formState.setujuPeraturan ? 'Setuju' : 'Tidak Setuju';
+            document.getElementById('final-ibubapa').innerText = formState.namaIbubapa;
+            document.getElementById('final-tarikh').innerText = tarikhStr;
+            document.getElementById('final-ref-id').innerText = refId;
+
+            document.getElementById('final-img-1').src = formState.img1 || '';
+            document.getElementById('final-img-2').src = formState.img2 || '';
+            document.getElementById('final-img-3').src = formState.img3 || '';
+            document.getElementById('final-img-resit').src = formState.resitImg || '';
+
+            goToPage(3);
+
+            // Hantar data ke Google Apps Script (tab PERMOHONAN LOKER)
+            const submitBox = document.getElementById('sheet-submit-status');
+            const submitText = document.getElementById('sheet-submit-status-text');
+            submitBox.className = 'bg-blue-50 border border-blue-200 text-blue-800 rounded-2xl p-3 text-xs flex items-start gap-2.5 no-print';
+            submitBox.querySelector('i').className = 'fa-solid fa-circle-notch fa-spin text-blue-600 text-base mt-0.5';
+            submitText.innerText = 'Menghantar data & gambar ke tab "PERMOHONAN LOKER" Google Sheet...';
+
+            const payload = {
+                nama: formState.nama,
+                tingkatan: formState.tingkatan,
+                jantina: formState.jantina,
+                jenisPeranti: formState.jenisPeranti,
+                img1: formState.img1,
+                img2: formState.img2,
+                img3: formState.img3,
+                setujuPeraturan: formState.setujuPeraturan,
+                namaIbubapa: formState.namaIbubapa,
+                persetujuanIbubapa: formState.persetujuanIbubapa,
+                resitImg: formState.resitImg,
+                selectedLoker: rawChosenNo,
+                tarikh: tarikhStr
+            };
+
+            try {
+                const response = await fetch(getActiveWebhookUrl(), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload)
+                });
+                const resp = await response.json();
+
+                if (resp && resp.result === 'success') {
+                    // Keluarkan nombor loker daripada pilihan kerana sudah berjaya direkodkan
+                    const tKey = extractTingkatanKey(formState.tingkatan);
+                    const jKey = extractJantinaKey(formState.jantina);
+                    if (tKey && jKey) {
+                        rentedLockers.add(`${tKey}|${jKey}|${rawChosenNo.toUpperCase()}`);
+                    } else {
+                        rentedLockers.add(rawChosenNo.toUpperCase());
+                    }
+                    saveLocalRentedLockers();
+
+                    submitBox.className = 'bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-2xl p-3 text-xs flex items-start gap-2.5 no-print';
+                    submitBox.querySelector('i').className = 'fa-solid fa-circle-check text-emerald-600 text-base mt-0.5';
+                    submitText.innerText = `Berjaya! Rekod & pautan gambar disimpan ke tab "PERMOHONAN LOKER" (Loker ${rawChosenNo} dikeluarkan daripada senarai kosong).`;
+                    showToast(`Loker No. ${rawChosenNo} berjaya didaftarkan! Sila screenshot paparan ini.`, 'success');
+
+                    syncFromGoogleSheet(false);
+                } else {
+                    const msg = String((resp && resp.message) || '');
+                    submitBox.className = 'bg-red-50 border border-red-300 text-red-900 rounded-2xl p-3 text-xs flex items-start gap-2.5 no-print';
+                    submitBox.querySelector('i').className = 'fa-solid fa-circle-exclamation text-red-600 text-base mt-0.5';
+                    if (msg.indexOf('DriveApp') !== -1 || msg.indexOf('permission') !== -1) {
+                        submitText.innerHTML = '<strong>Kebenaran Google Drive Diperlukan:</strong> Buka editor Apps Script &gt; pilih fungsi <strong>luluskanKebenaranDrive</strong> &gt; klik <strong>Run</strong> &gt; klik <strong>Allow</strong>, kemudian klik <strong>Deploy &gt; Manage deployments &gt; Edit &gt; pilih "New version" &gt; Deploy</strong>.';
+                    } else {
+                        submitText.innerText = `Ralat Apps Script: ${msg || 'Sila semak Deploy New Version & kebenaran Google Drive.'}`;
+                    }
+                    showToast('Gagal menyimpan ke Google Sheet. Sila semak mesej ralat di atas.', 'error');
+                }
+            } catch (err) {
+                submitBox.className = 'bg-amber-50 border border-amber-300 text-amber-900 rounded-2xl p-3 text-xs flex items-start gap-2.5 no-print';
+                submitBox.querySelector('i').className = 'fa-solid fa-paper-plane text-amber-600 text-base mt-0.5';
+                submitText.innerText = 'Permintaan dihantar. Menyemak semula status tab "PERMOHONAN LOKER"...';
+                showToast(`Permintaan untuk Loker No. ${rawChosenNo} telah dihantar.`, 'success');
+                setTimeout(() => syncFromGoogleSheet(false), 1500);
+            }
+        }
+
+        function startNewRegistration() {
+            formState = {
+                nama: "",
+                tingkatan: "",
+                jantina: "",
+                jenisPeranti: "",
+                img1: null,
+                img2: null,
+                img3: null,
+                setujuPeraturan: false,
+                namaIbubapa: "",
+                persetujuanIbubapa: false,
+                resitImg: null,
+                selectedLoker: null,
+                tarikh: ""
+            };
+
+            document.getElementById('input-nama-murid').value = '';
+            document.getElementById('input-tingkatan').value = '';
+            document.getElementById('input-jantina').value = '';
+            document.getElementById('input-jenis-peranti').value = '';
+            document.getElementById('input-nama-ibubapa').value = '';
+            document.getElementById('check-persetujuan-ibubapa').checked = false;
+
+            document.querySelectorAll('input[name="peraturan_choice"]').forEach(r => r.checked = false);
+
+            ['file-device-1', 'file-device-2', 'file-device-3', 'file-resit'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            document.getElementById('prev-device-1').innerHTML = `
+                <i class="fa-solid fa-camera text-slate-400 text-xl mb-1"></i>
+                <span class="text-[11px] font-bold text-slate-600">Gambar 1</span>
+                <span class="text-[9px] text-slate-400 leading-tight mt-0.5">Pandangan Hadapan</span>
+            `;
+            document.getElementById('prev-device-2').innerHTML = `
+                <i class="fa-solid fa-camera text-slate-400 text-xl mb-1"></i>
+                <span class="text-[11px] font-bold text-slate-600">Gambar 2</span>
+                <span class="text-[9px] text-slate-400 leading-tight mt-0.5">Pandangan Belakang</span>
+            `;
+            document.getElementById('prev-device-3').innerHTML = `
+                <i class="fa-solid fa-barcode text-slate-400 text-xl mb-1"></i>
+                <span class="text-[11px] font-bold text-slate-600">Gambar 3</span>
+                <span class="text-[9px] text-slate-400 leading-tight mt-0.5">No. Siri / Model</span>
+            `;
+            document.getElementById('prev-resit-box').innerHTML = `
+                <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <div class="text-left">
+                    <span class="block text-xs font-bold text-slate-700">Klik untuk muat naik Gambar Resit Pembayaran</span>
+                    <span class="text-[11px] text-slate-500">Format gambar (JPG, PNG, WEBP)</span>
+                </div>
+            `;
+
+            document.getElementById('available-lockers-preview-section').classList.add('hidden');
+            document.getElementById('device-details-form-section').classList.add('hidden');
+            document.getElementById('manual-entry-banner').classList.add('hidden');
+
+            validatePage1Form();
+            syncFromGoogleSheet(false);
+            goToPage(1);
+        }
+
+        // =========================================================================
+        // MODAL TETAPAN WEBHOOK, UJIAN & NOTIFIKASI TOAST
+        // =========================================================================
+        function toggleWebhookModal() {
+            const modal = document.getElementById('webhook-modal');
+            if (!modal) return;
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                document.getElementById('input-webhook-url').value = getActiveWebhookUrl();
+            }
+        }
+
+        function saveWebhookUrl() {
+            const url = document.getElementById('input-webhook-url').value.trim();
+            if (!url) {
+                showToast('Sila masukkan pautan Web App (/exec) yang sah.', 'error');
+                return;
+            }
+            localStorage.setItem(STORAGE_WEBHOOK_KEY, url);
+            toggleWebhookModal();
+            syncFromGoogleSheet(true);
+        }
+
+        function resetRentedLockersDemo() {
+            rentedLockers = new Set();
+            localStorage.removeItem(STORAGE_RENTED_KEY);
+            syncFromGoogleSheet(true);
+        }
+
+        async function testPostToSheet() {
+            const btn = document.getElementById('btn-test-post');
+            const resultEl = document.getElementById('test-post-result');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menguji...';
+            resultEl.className = 'text-[11px] text-blue-700 font-semibold';
+            resultEl.innerText = 'Menghantar baris ujian ke tab PERMOHONAN LOKER...';
+
+            try {
+                const response = await fetch(getActiveWebhookUrl(), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        nama: 'UJIAN SAMBUNGAN SISTEM',
+                        tingkatan: '1',
+                        jantina: 'LELAKI',
+                        jenisPeranti: 'Ujian Peranti',
+                        setujuPeraturan: true,
+                        namaIbubapa: 'UJIAN PENJAGA',
+                        persetujuanIbubapa: true,
+                        selectedLoker: '',
+                        tarikh: new Date().toLocaleString('ms-MY')
+                    })
+                });
+                const resp = await response.json();
+                if (resp && resp.result === 'success') {
+                    resultEl.className = 'text-[11px] text-emerald-700 font-bold';
+                    resultEl.innerText = 'Berjaya! Sila semak baris ujian di dalam tab "PERMOHONAN LOKER" Google Sheet anda.';
+                } else {
+                    resultEl.className = 'text-[11px] text-red-600 font-bold';
+                    resultEl.innerText = 'Ralat: ' + ((resp && resp.message) || 'Gagal menulis ke tab PERMOHONAN LOKER.');
+                }
+            } catch (e) {
+                resultEl.className = 'text-[11px] text-amber-700 font-semibold';
+                resultEl.innerText = 'Permintaan ujian telah dihantar. Sila semak tab "PERMOHONAN LOKER" pada Google Sheet anda.';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1"></i>Uji Hantar Data';
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const colors = {
+                success: 'bg-emerald-800 border-emerald-600 text-white',
+                error: 'bg-red-800 border-red-600 text-white',
+                info: 'bg-slate-800 border-slate-600 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-300',
+                error: 'fa-circle-exclamation text-red-300',
+                info: 'fa-circle-info text-blue-300'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} border rounded-xl px-4 py-3 shadow-lg text-xs font-medium flex items-center gap-2.5 pointer-events-auto animate-reveal`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
